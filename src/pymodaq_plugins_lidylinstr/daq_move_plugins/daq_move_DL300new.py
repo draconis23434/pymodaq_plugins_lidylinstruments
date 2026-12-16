@@ -106,7 +106,7 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         
         info = self.controller.identify() 
         
-        return info, initialized
+        return info, TRUE
 
     def close(self):
         """Terminate the communication protocol"""

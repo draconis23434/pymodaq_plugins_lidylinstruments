@@ -11,6 +11,7 @@ from pymodaq_gui.parameter import Parameter
 #  Replace the following fake import with the import of the real Python wrapper of your instrument. Here we suppose that
 #  the wrapper is in the hardware directory, but it could come from an external librairy like pylablib or pymeasure.
 from pymodaq_plugins_lidylinstr.hardware.dl300 import DL300
+from pymodaq_plugins_lidylinstr.hardware.link import DEFAULT_HOST, DEFAULT_PORTS
 
 # TODO:
 # (1) change the name of the following class to DAQ_Move_TheNameOfYourChoice
@@ -43,7 +44,7 @@ class DAQ_Move_DL300new(DAQ_Move_base):
 
     """
     is_multiaxes = False  # TODO for your plugin set to True if this plugin is controlled for a multiaxis controller
-    _axis_names: Union[List[str], Dict[str, int]] = ['Axis1', 'Axis2']  # TODO for your plugin: complete the list
+    _axis_names: Union[List[str], Dict[str, int]] = ['Axis1']  # TODO for your plugin: complete the list
     _controller_units: Union[str, List[str]] = 'mm'  # TODO for your plugin: put the correct unit here, it could be
     # TODO  a single str (the same one is applied to all axes) or a list of str (as much as the number of axes)
     _epsilons: Union[float, List[float]] = 0.1  # TODO replace this by a value that is correct depending on your controller
@@ -65,13 +66,17 @@ class DAQ_Move_DL300new(DAQ_Move_base):
     # value. If False, you should consider having ui_type = UiType.RELATIVE
 
 
-    params = [   # TODO for your custom plugin: elements to be added here as dicts in order to control your custom stage
+    params = [  {'title': 'Host:', 'name': 'host', 'type': 'str', 'value': DEFAULT_HOST},
+            {'title': 'Port:', 'name': 'port', 'type': 'int', 'value': DEFAULT_PORTS['DL300']},
+            {'title': 'Velocity (steps/s):', 'name': 'velocity', 'type': 'int', 'value': 50000,
+             'min': 100, 'max': 200000},
+            {'title': 'Identification:', 'name': 'idn', 'type': 'str', 'value': '', 'readonly': True}, # TODO for your custom plugin: elements to be added here as dicts in order to control your custom stage
                 ] + comon_parameters_fun(axis_names=_axis_names)
 
     def ini_attributes(self):
         #  TODO declare the type of the wrapper (and assign it to self.controller) you're going to use for easy
         #  autocompletion
-        self.controller: DL300 = None
+        self.controller: DL300 = NONE
 
         #TODO declare here attributes you want/need to init with a default value
         pass
@@ -92,21 +97,21 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         """
         # raise NotImplementedError  # TODO when writing your own plugin remove this line and modify the ones below
         if self.is_master:  # is needed when controller is master
-            self.controller = DL300()  # TODO add the arguments for the instantiation
-            initialized = self.controller.initialize()  # todo
+            self.controller = DL300(self.settings['host'], self.settings['port'])  # TODO add the arguments for the instantiation
+            self.controller.open()  # todo
             # todo: enter here whatever is needed for your controller initialization and eventual
             #  opening of the communication channel
         else:
             self.controller = controller
-            initialized = True
-
-        info = "Whatever info you want to log"
+        
+        info = self.controller.identify() 
+        
         return info, initialized
 
     def close(self):
         """Terminate the communication protocol"""
         ## TODO for your custom plugin
-        raise NotImplementedError  # when writing your own plugin remove this line
+        # raise NotImplementedError  # when writing your own plugin remove this line
         # only the master owns the controller (a slave must not close the shared one) and ini_stage/ini_detector may
         # have failed before creating it, so close can be called while self.controller is still None
         if self.is_master and self.controller is not None:
@@ -121,8 +126,8 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         float: The position obtained after scaling conversion.
         """
         ## TODO for your custom plugin
-        raise NotImplementedError  # when writing your own plugin remove this line
-        pos = DataActuator(data=self.controller.your_method_to_get_the_actuator_value(),  # when writing your own plugin replace this line
+        # raise NotImplementedError  # when writing your own plugin remove this line
+        pos = DataActuator(data=self.controller.get_position_mm(),  # when writing your own plugin replace this line
                            units=self.axis_unit)
         pos = self.get_position_with_scaling(pos)
         return pos

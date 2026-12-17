@@ -76,7 +76,7 @@ class DAQ_Move_DL300new(DAQ_Move_base):
     def ini_attributes(self):
         #  TODO declare the type of the wrapper (and assign it to self.controller) you're going to use for easy
         #  autocompletion
-        self.controller: DL300 = NONE
+        self.controller: DL300 = None
 
         #TODO declare here attributes you want/need to init with a default value
         pass
@@ -104,9 +104,13 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         else:
             self.controller = controller
         
-        info = self.controller.identify() 
+        info = str(self.controller.identify() )
+        self.settings.child('idn').setValue(info)
+
+        if not self.controller.homed:
+            self.controller.home(wait=True, timeout=60.0)
         
-        return info, TRUE
+        return info, True
 
     def close(self):
         """Terminate the communication protocol"""
@@ -115,8 +119,8 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         # only the master owns the controller (a slave must not close the shared one) and ini_stage/ini_detector may
         # have failed before creating it, so close can be called while self.controller is still None
         if self.is_master and self.controller is not None:
-            #  self.controller.your_method_to_terminate_the_communication()  # when writing your own plugin replace this line
-            ...
+             self.controller.close()  # when writing your own plugin replace this line
+            
 
     def get_actuator_value(self) -> DataActuator:
         """Get the current value from the hardware with scaling conversion.
@@ -166,8 +170,8 @@ class DAQ_Move_DL300new(DAQ_Move_base):
         # in whatever unit `value` carries (1 cm gives 1.0, not 10.0): value.value(self.axis_unit) guards against a
         # mistake, and keeps the plugin correct when move_abs is called from elsewhere with another unit.
         # (axis_unit is the unit of the current axis, axis_units the list/dict of the units of all the axes.)
-        raise NotImplementedError  # when writing your own plugin remove this line
-        self.controller.your_method_to_set_an_absolute_value(value.value(self.axis_unit))  # when writing your own plugin replace this line
+        # raise NotImplementedError  # when writing your own plugin remove this line
+        self.controller.move_abs_mm(value.value(self.axis_unit))  # when writing your own plugin replace this line
         self.emit_status(ThreadCommand('Update_Status', ['Some info you want to log']))
 
     def move_rel(self, value: DataActuator):
